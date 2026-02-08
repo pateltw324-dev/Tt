@@ -1,0 +1,163 @@
+<!DOCTYPE html><html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>FWT</title><style>
+:root{ --main:#2b7cff; --bg:#eef2ff;}
+body{margin:0;font-family:Arial;background:var(--bg);}
+header{background:var(--main);color:#fff;padding:15px;text-align:center;font-size:22px;}
+.container{padding:15px;}
+.card{background:#fff;padding:18px;margin:10px 0;border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.15);text-align:center;cursor:pointer;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+button{background:var(--main);color:#fff;border:none;padding:10px;border-radius:10px;margin-top:6px;width:100%;}
+input,select{width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid #ccc;}
+.hidden{display:none;}
+.fileItem{background:#fff;padding:10px;margin:8px 0;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.2);}
+.small{font-size:12px;color:gray;}
+</style></head><body><!-- USER HOME --><div id="homePage">
+<header>FWT</header>
+<div class="container"><div class="card" onclick="showAdminLogin()">⚙ Settings</div><div class="grid">
+<div class="card" onclick="openFolder('documents')">📄 Documents</div>
+<div class="card" onclick="openFolder('photos')">🖼 Photos</div>
+<div class="card" onclick="openFolder('timetable')">📅 TimeTable</div>
+<div class="card" onclick="openFolder('papers')">📝 Paper</div>
+<div class="card" onclick="openFolder('books')">📚 Books</div>
+</div></div>
+</div><!-- ADMIN LOGIN --><div id="adminLogin" class="hidden">
+<header>Admin Login</header>
+<div class="container">
+<input id="aid" placeholder="Admin ID">
+<input id="apass" type="password" placeholder="Password">
+<button onclick="adminLoginCheck()">Login</button>
+<button onclick="goHome()">Back</button>
+</div>
+</div><!-- ADMIN PANEL --><div id="adminPanel" class="hidden">
+<header>Admin Settings</header>
+<div class="container"><h3>Theme Colour</h3>
+<select onchange="changeColor(this.value)">
+<option value="#2b7cff">Blue</option>
+<option value="#ff3b3b">Red</option>
+<option value="#00b894">Green</option>
+<option value="#8e44ad">Purple</option>
+</select><h3>Upload to Folder</h3>
+<select id="folderSelect">
+<option value="documents">Documents</option>
+<option value="photos">Photos</option>
+<option value="timetable">TimeTable</option>
+<option value="papers">Paper</option>
+<option value="books">Books</option>
+</select><input type="file" id="fileInput">
+<button onclick="uploadFile()">Upload File</button><h3>Delete Files</h3>
+<div id="adminFiles"></div><button onclick="logoutAdmin()">Logout</button>
+
+</div>
+</div><!-- USER VIEW FOLDER --><div id="folderPage" class="hidden">
+<header id="folderTitle">Folder</header>
+<div class="container">
+<div id="fileList"></div>
+<button onclick="goHome()">Back</button>
+</div>
+</div><script>
+const ADMIN_ID="Tw123321";
+const ADMIN_PASS="Fwttw123321123321";
+let currentFolder="";
+
+function showAdminLogin(){
+homePage.classList.add("hidden");
+adminLogin.classList.remove("hidden");
+}
+
+function goHome(){
+adminLogin.classList.add("hidden");
+adminPanel.classList.add("hidden");
+folderPage.classList.add("hidden");
+homePage.classList.remove("hidden");
+}
+
+function adminLoginCheck(){
+if(aid.value===ADMIN_ID && apass.value===ADMIN_PASS){
+adminLogin.classList.add("hidden");
+adminPanel.classList.remove("hidden");
+loadAdminFiles();
+}else alert("Wrong Admin Login");
+}
+
+function logoutAdmin(){ goHome(); }
+
+function changeColor(c){
+document.documentElement.style.setProperty('--main',c);
+}
+
+function openFolder(name){
+currentFolder=name;
+folderTitle.innerText=name.toUpperCase();
+homePage.classList.add("hidden");
+folderPage.classList.remove("hidden");
+loadFiles();
+}
+
+function uploadFile(){
+let folder=folderSelect.value;
+let file=fileInput.files[0];
+if(!file) return;
+
+let reader=new FileReader();
+reader.onload=function(e){
+let files=JSON.parse(localStorage.getItem(folder)||"[]");
+files.push({name:file.name,data:e.target.result});
+localStorage.setItem(folder,JSON.stringify(files));
+loadAdminFiles();
+alert("Uploaded!");
+}
+reader.readAsDataURL(file);
+}
+
+function loadFiles(){
+fileList.innerHTML="";
+let files=JSON.parse(localStorage.getItem(currentFolder)||"[]");
+
+files.forEach((f,i)=>{
+let div=document.createElement("div");
+div.className="fileItem";
+div.innerHTML=`<b>${f.name}</b><br>
+<button onclick="openFile(${i})">Open</button>
+<button onclick="downloadFile(${i})">Download</button>`;
+fileList.appendChild(div);
+});
+}
+
+function openFile(i){
+let files=JSON.parse(localStorage.getItem(currentFolder));
+window.open(files[i].data);
+}
+
+function downloadFile(i){
+let files=JSON.parse(localStorage.getItem(currentFolder));
+let a=document.createElement("a");
+a.href=files[i].data;
+a.download=files[i].name;
+a.click();
+}
+
+function loadAdminFiles(){
+adminFiles.innerHTML="";
+["documents","photos","timetable","papers","books"].forEach(folder=>{
+let files=JSON.parse(localStorage.getItem(folder)||"[]");
+files.forEach((f,i)=>{
+let div=document.createElement("div");
+div.className="fileItem";
+div.innerHTML=`<b>${folder} :</b> ${f.name}
+<button onclick="deleteFile('${folder}',${i})">Delete</button>`;
+adminFiles.appendChild(div);
+});
+});
+}
+
+function deleteFile(folder,i){
+let files=JSON.parse(localStorage.getItem(folder));
+files.splice(i,1);
+localStorage.setItem(folder,JSON.stringify(files));
+loadAdminFiles();
+}
+</script></body>
+</html>
